@@ -105,7 +105,7 @@ include __DIR__ . '/partials/header.php';
 </div>
 
 <div class="card">
-  <h2>Discovery Metadata Emitted by This Page</h2>
+  <h2>Tags</h2>
   <div class="body">
     <p class="small muted" style="margin-top:0">
       These tags are in the page head of every approved record, which is what makes

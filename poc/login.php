@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/config.php';
 
-$next = $_GET['next'] ?? 'dashboard.php';
+$next = $_GET['next'] ?? '';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -10,7 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($row['password']);
         $_SESSION['user'] = $row;
         log_action('logged in');
-        header('Location: ' . ($_POST['next'] ?: 'dashboard.php'));
+        /* A record the visitor asked for wins; otherwise land them where their role can go. */
+        header('Location: ' . ($_POST['next'] ?: home_for_role()));
         exit;
     }
     $error = 'Those credentials were not recognised.';

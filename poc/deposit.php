@@ -11,6 +11,30 @@ $dupes = [];
 $error = '';
 $posted = $_SERVER['REQUEST_METHOD'] === 'POST';
 
+/* uploads/ sits under the web root, so a file saved there with a .php name would be
+   executed by Apache. Nothing the browser sent is trusted: the stored extension is
+   always .pdf, and the bytes must really begin with a PDF header.
+   Returns the stored path, or sets $err and returns the placeholder. */
+function store_document(?array $up, ?string &$err): string {
+    $placeholder = 'uploads/sample.pdf';
+    if (!$up || ($up['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return $placeholder;
+    if ($up['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($up['tmp_name'])) {
+        $err = 'The upload did not complete. Try again, or leave the field empty.';
+        return $placeholder;
+    }
+    if (strncmp((string)file_get_contents($up['tmp_name'], false, null, 0, 5), '%PDF-', 5) !== 0) {
+        $err = 'That file is not a PDF. Deposit a PDF, or leave the field empty.';
+        return $placeholder;
+    }
+    if ($up['size'] > 20 * 1024 * 1024) {
+        $err = 'That file is larger than 20 MB.';
+        return $placeholder;
+    }
+    $stem = substr(preg_replace('/[^A-Za-z0-9_-]/', '', pathinfo($up['name'], PATHINFO_FILENAME)), 0, 60);
+    $name = 'uploads/' . date('YmdHis') . '-' . ($stem !== '' ? $stem : 'document') . '.pdf';
+    return move_uploaded_file($up['tmp_name'], __DIR__ . '/' . $name) ? $name : $placeholder;
+}
+
 if ($posted) {
     $title_in = $in('title');
     if ($title_in === '' || $in('authors') === '' || $in('adviser') === '' || $in('abstract') === '') {
@@ -22,11 +46,10 @@ if ($posted) {
         if ($dupes && !isset($_POST['confirm_distinct'])) {
             $error = 'A similar title already exists in the archive. Review the matches below.';
         } else {
-            $path = 'uploads/sample.pdf';
-            if (!empty($_FILES['document']['tmp_name']) && is_uploaded_file($_FILES['document']['tmp_name'])) {
-                $name = 'uploads/' . date('YmdHis') . '-' . preg_replace('/[^A-Za-z0-9._-]/', '', $_FILES['document']['name']);
-                if (move_uploaded_file($_FILES['document']['tmp_name'], __DIR__ . '/' . $name)) $path = $name;
-            }
+            $path = store_document($_FILES['document'] ?? null, $error);
+        }
+
+        if ($error === '') {
             q('INSERT INTO papers (title,authors,co_authors,adviser,keywords,year_published,agency,category,
                  campus,college,subject_area,abstract,file_path,access_level,status,submitted_by)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',

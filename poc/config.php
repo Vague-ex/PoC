@@ -35,12 +35,35 @@ function q(string $sql, array $args = []): PDOStatement {
 function user(): ?array { return $_SESSION['user'] ?? null; }
 function is_role(string ...$roles): bool { return user() && in_array(user()['role'], $roles, true); }
 
+/* Where a role lands when it signs in without having asked for a particular page.
+   Students have no dashboard, so sending everyone there puts them straight into a 403. */
+function home_for_role(): string {
+    return is_role('admin', 'faculty') ? 'dashboard.php' : 'index.php';
+}
+
 function require_login(): void {
     if (!user()) { header('Location: login.php?next=' . urlencode($_SERVER['REQUEST_URI'])); exit; }
 }
+
 function require_role(string ...$roles): void {
     require_login();
-    if (!is_role(...$roles)) { http_response_code(403); exit('403 - not permitted for your role.'); }
+    if (is_role(...$roles)) return;
+    /* A refusal still gets the normal chrome, so the user can navigate away.
+       A bare exit() leaves them on a blank page with no way back. */
+    http_response_code(403);
+    $title = 'Not permitted';
+    include __DIR__ . '/partials/header.php';
+    echo '<div class="card" style="max-width:520px;margin:40px auto"><div class="body">'
+       . '<h1 style="font-size:19px;margin:0 0 8px">That page is not open to your account</h1>'
+       . '<p class="muted small">You are signed in as ' . e(user()['name']) . ', a '
+       . e(user()['role']) . '. This page is for '
+       . e(implode(' and ', $roles)) . ' accounts.</p>'
+       . '<a class="btn" href="' . e(home_for_role()) . '">'
+       . (is_role('admin', 'faculty') ? 'Go to the dashboard' : 'Go to the archive home') . '</a> '
+       . '<a class="btn btn-outline" href="search.php">Search the archive</a>'
+       . '</div></div>';
+    include __DIR__ . '/partials/footer.php';
+    exit;
 }
 
 /* System logs - Figure 4 of the original paper. */

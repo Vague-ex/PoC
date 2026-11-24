@@ -42,6 +42,17 @@ ok('an admin may release a withheld holding',            can_download($withheld)
 ok('the two access levels are the only ones stored',
    q("SELECT COUNT(*) AS n FROM papers WHERE access_level NOT IN ('restricted','withheld')")->fetch()['n'] == 0);
 
+/* --- deposited files --- */
+/* uploads/ is under the web root. Two things keep a script out of it: deposit.php
+   forces a .pdf name and checks the PDF header, and the directory refuses to run
+   anything. The second is what still protects the archive if the first is edited. */
+$guard = @file_get_contents(__DIR__ . '/uploads/.htaccess');
+ok('uploads/ refuses to execute PHP',  $guard !== false && str_contains($guard, 'engine off'));
+ok('uploads/ holds nothing but PDFs',
+   array_values(array_filter(scandir(__DIR__ . '/uploads'),
+       fn($f) => !in_array($f, ['.', '..', '.htaccess'], true)
+                 && strtolower(pathinfo($f, PATHINFO_EXTENSION)) !== 'pdf')) === []);
+
 /* --- backup, verification and restoration --- */
 $_SESSION['user'] = ['id' => 1, 'name' => 'selfcheck', 'role' => 'admin'];
 $before = (int)q('SELECT COUNT(*) AS n FROM papers')->fetch()['n'];
