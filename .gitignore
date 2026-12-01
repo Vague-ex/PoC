@@ -1,19 +1,10 @@
-# Repository layout:
-#   /          Laravel application (to be scaffolded)
-#   /poc       plain-PHP proof of concept, kept as the specification and as the
-#              source of the screenshots used in the proposal documents
-#   /docs-output  generated .docx deliverables - rebuilt from scripts, never committed
-
-# ─── Generated documents ───────────────────────────────────────────────
 *.docx
 *.pdf
 ~$*
 /docs-output/
 
 # ─── Proof of concept runtime data ─────────────────────────────────────
-# Deposited documents are archive content, not source.
-# poc/uploads/.htaccess is NOT data - it stops Apache executing anything that
-# lands in that directory, so it is tracked deliberately.
+
 /poc/uploads/*
 !/poc/uploads/.htaccess
 
@@ -35,7 +26,6 @@ npm-debug.log
 yarn-error.log
 
 # ─── Environment and local configuration ───────────────────────────────
-# Never commit credentials. .env.example is the tracked template.
 .env
 .env.backup
 .env.production
@@ -51,3 +41,15 @@ auth.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ─── Laravel framework (merged from the default skeleton) ──────────────
+*.log
+/public/storage
+/storage/pail
+/.phpunit.cache
+.phpunit.result.cache
+.phpactor.json
+/.nova
+/.zed
+Homestead.json
+Homestead.yaml
