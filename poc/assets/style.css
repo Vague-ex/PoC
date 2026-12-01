@@ -124,3 +124,21 @@ tbody tr:hover { background: #fafbfc; }
 }
 .hero { text-align: center; padding: 70px 0 40px; }
 .hero form { display: flex; gap: 6px; max-width: 520px; margin: 26px auto 0; }
+
+/* ---- small screens ----
+   The archive is read on phones more than on desktops, so nothing may require
+   horizontal scrolling at 375px. The search layout is declared here rather than
+   inline on the page so that it has a breakpoint at all. */
+.search-layout { display: grid; grid-template-columns: 265px 1fr; gap: 18px; align-items: start; }
+
+@media (max-width: 760px) {
+  .nav { flex-wrap: wrap; row-gap: 10px; padding: 10px 14px; }
+  .nav form { order: 3; flex-basis: 100%; max-width: none; }
+  .wrap { padding: 0 14px; }
+  .search-layout { grid-template-columns: 1fr; }
+  .search-layout form { position: static !important; }
+  /* Wide tables scroll within their card instead of widening the page. */
+  .card table { display: block; overflow-x: auto; white-space: nowrap; }
+  .hero { padding: 40px 0 28px; }
+  .logo-lg { font-size: 40px; }
+}

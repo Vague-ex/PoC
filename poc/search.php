@@ -42,7 +42,7 @@ $title = 'Search';
 $wide = true;
 include __DIR__ . '/partials/header.php';
 ?>
-<div style="display:grid;grid-template-columns:265px 1fr;gap:18px;align-items:start">
+<div class="search-layout">
 
   <form class="card" method="get" style="position:sticky;top:18px">
     <h2>Refine Results</h2>
