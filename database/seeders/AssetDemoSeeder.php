@@ -43,6 +43,8 @@ class AssetDemoSeeder extends Seeder
 
     public function run(): void
     {
+        $this->writePlaceholderDocument();
+
         DB::table('logs')->delete();
         DB::table('searches')->delete();
         DB::table('backups')->delete();
@@ -99,7 +101,7 @@ class AssetDemoSeeder extends Seeder
                 'access_level'   => $s[10],
                 'status'         => $s[11],
                 'abstract'       => "This study examined {$s[0]}. The research was conducted at Cagayan State University - {$s[7]} Campus and employed a descriptive-developmental design. Findings indicate that the approach addressed the problems identified in the existing practice and was rated acceptable by the intended respondents. The study recommends adoption and further evaluation in a wider institutional setting.",
-                'file_path'      => 'samples/sample.pdf',
+                'file_path'      => 'sample.pdf',
                 'submitted_by'   => $faculty->id,
             ])->forceFill([
                 'views'      => random_int(5, 180),
@@ -127,5 +129,49 @@ class AssetDemoSeeder extends Seeder
                 'action'  => $entry[2],
             ]);
         }
+    }
+
+    /**
+     * The seeded holdings all point at one placeholder document so the gated
+     * download has something real to deliver. It is written here rather than
+     * committed, because the repository excludes PDFs: a deposited document is
+     * archive content, not source.
+     */
+    private function writePlaceholderDocument(): void
+    {
+        $path = storage_path('app/private/sample.pdf');
+
+        if (! is_dir(dirname($path))) {
+            mkdir(dirname($path), 0775, true);
+        }
+        if (is_file($path)) {
+            return;
+        }
+
+        $body = 'BT /F1 13 Tf 56 740 Td (ASSET v2 - placeholder full document) Tj ET';
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R '
+                . '/Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length ' . strlen($body) . " >>\nstream\n" . $body . "\nendstream",
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        ];
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($i + 1) . " 0 obj\n" . $object . "\nendobj\n";
+        }
+        $start = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n"
+              . $start . "\n%%EOF";
+
+        file_put_contents($path, $pdf);
     }
 }
