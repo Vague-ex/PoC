@@ -30,6 +30,15 @@ return [
 
     'disks' => [
 
+        /* Deposited documents. Private: the application decides who may read a
+           file, so nothing here is reachable by URL. */
+        'deposits' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/deposits'),
+            'serve' => false,
+            'throw' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
