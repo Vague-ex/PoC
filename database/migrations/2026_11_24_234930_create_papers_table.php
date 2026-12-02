@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -46,8 +47,17 @@ return new class extends Migration
             $table->index('campus');
             $table->index('college');
             $table->index('subject_area');
-            $table->fullText(['title', 'authors', 'abstract', 'keywords'], 'ft_search');
         });
+
+        /* MySQL and MariaDB support a fulltext index; SQLite, which the test suite
+           uses in memory, does not and throws rather than skipping. Searching itself
+           does not depend on it - Paper::scopeFiltered uses LIKE, which works on
+           both - so the index is an optimisation for the deployed database only. */
+        if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            Schema::table('papers', function (Blueprint $table) {
+                $table->fullText(['title', 'authors', 'abstract', 'keywords'], 'ft_search');
+            });
+        }
     }
 
     public function down(): void
