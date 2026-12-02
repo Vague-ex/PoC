@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityLog;
+use App\Models\Paper;
+use App\Models\SearchTerm;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Database\Seeders\AssetDemoSeeder as Ref;
+
+/**
+ * The public face of the archive. Every action here is reachable without an
+ * account except the release of a full document.
+ */
+class ArchiveController extends Controller
+{
+    public function home()
+    {
+        $approved = Paper::approved();
+
+        return view('home', [
+            'title'      => 'Home',
+            'total'      => (clone $approved)->count(),
+            'releasable' => (clone $approved)->where('access_level', '<>', 'withheld')->count(),
+            'campuses'   => (clone $approved)->distinct()->count('campus'),
+            'recent'     => (clone $approved)->latest('created_at')->limit(5)->get(),
+        ]);
+    }
+
+    /** Objective 2 - search filtering by year, adviser, college and subject area. */
+    public function search(Request $request)
+    {
+        $filters = $request->only(['q', 'year', 'adviser', 'college', 'subject_area', 'campus', 'category']);
+
+        if (filled($filters['q'] ?? null)) {
+            SearchTerm::create(['term' => $filters['q']]);
+        }
+
+        $started = microtime(true);
+        $results = Paper::approved()->filtered($filters)
+                        ->orderByDesc('year_published')->orderBy('title')->get();
+        $elapsed = (microtime(true) - $started) * 1000;
+
+        /* Options come from the approved holdings, so the panel never offers a
+           choice that would return nothing. */
+        $options = fn (string $column) => Paper::approved()->whereNotNull($column)
+            ->where($column, '<>', '')->distinct()->orderBy($column)->pluck($column);
+
+        return view('search', [
+            'title'   => 'Search',
+            'wide'    => true,
+            'results' => $results,
+            'elapsed' => $elapsed,
+            'filters' => array_filter($filters),
+            'facets'  => [
+                'year'         => ['Year published',   $options('year_published')],
+                'college'      => ['College',          $options('college')],
+                'subject_area' => ['Subject area',     $options('subject_area')],
+                'adviser'      => ['Adviser',          $options('adviser')],
+                'campus'       => ['Campus of origin', $options('campus')],
+                'category'     => ['Category (v1)',    $options('category')],
+            ],
+        ]);
+    }
+
+    /**
+     * Objective 2 - tiered access. The description is public and carries the
+     * metadata an external search service reads; the document is separate.
+     */
+    public function record(Paper $paper)
+    {
+        abort_unless($paper->status === 'approved', 404);
+        $paper->increment('views');
+
+        $url = route('record', $paper);
+        $dc = [
+            'DC.title'       => $paper->title,
+            'DC.creator'     => $paper->authors . ($paper->co_authors ? ', ' . $paper->co_authors : ''),
+            'DC.contributor' => $paper->adviser,
+            'DC.subject'     => $paper->subject_area . ', ' . $paper->keywords,
+            'DC.description' => $paper->abstract,
+            'DC.publisher'   => 'Cagayan State University - ' . $paper->campus . ' Campus',
+            'DC.date'        => (string) $paper->year_published,
+            'DC.type'        => 'Text/Thesis',
+            'DC.format'      => 'application/pdf',
+            'DC.identifier'  => $url,
+            'DC.language'    => 'en',
+            'DC.rights'      => $paper->isWithheld()
+                ? 'Description openly available; full text withheld, requests to the adviser'
+                : 'Description openly available; full text to authenticated institutional users',
+        ];
+
+        return view('record', [
+            'title' => $paper->title,
+            'paper' => $paper,
+            'dc'    => $dc,
+            'url'   => $url,
+        ]);
+    }
+
+    /** Release of a full document, gated and logged. */
+    public function download(Paper $paper)
+    {
+        abort_unless($paper->status === 'approved', 404);
+
+        if (! $paper->releasableTo(auth()->user())) {
+            if (! auth()->check()) {
+                return redirect()->route('login')->with('warn', 'Sign in to download the full document.');
+            }
+            abort(403, 'The full document of this holding is withheld.');
+        }
+
+        $path = storage_path('app/private/' . basename($paper->file_path ?: 'sample.pdf'));
+        abort_unless(is_file($path), 404, 'The deposited file is missing.');
+
+        $paper->increment('downloads');
+        ActivityLog::record('downloaded the full document of "' . \Str::limit($paper->title, 60) . '"');
+
+        return response()->download($path, \Str::slug($paper->title) . '.pdf', [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    /** What a crawler reads. Withheld holdings are listed: the study still exists. */
+    public function sitemap()
+    {
+        $papers = Paper::approved()->orderBy('id')->get(['id', 'created_at']);
+
+        return response()
+            ->view('sitemap', ['papers' => $papers])
+            ->header('Content-Type', 'application/xml; charset=utf-8');
+    }
+}
