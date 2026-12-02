@@ -11,22 +11,23 @@ duplicate detection, and public record descriptions that external search service
 ## Layout
 
 ```
-/            Laravel 12 application (in progress)
-/poc         plain-PHP proof of concept — the working specification
+/            Laravel 12 application — the deliverable
+/poc         plain-PHP proof of concept — the specification it was built from
 /docs-output generated .docx deliverables (not committed)
 ```
 
 The proof of concept came first. It implements all five functions and is the source of
-every screenshot in the proposal documents. The Laravel application is the deliverable;
-the PoC is the specification it is built from.
+every screenshot in the proposal documents. Both are kept: the PoC is what the documents
+describe, the Laravel application is what was built from it.
 
 ASSET v1's source code was never published — the journal article contains seven
-screenshots and no repository — so the v1 screens in `poc/` are reproductions built from
-those figures, not the original codebase.
+screenshots and no repository — so the v1 screens are reproductions built from those
+figures, not the original codebase.
 
 ## Running the Laravel application
 
-Requires PHP 8.2+, Composer, and MySQL.
+Requires PHP 8.2+, Composer, and MySQL (XAMPP's MariaDB is what this was built against).
+Start MySQL before the first command; Apache is not needed.
 
 ```bash
 composer install
@@ -36,12 +37,35 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Then open <http://127.0.0.1:8000>. Set the database name in `.env` first; the seeder
-creates 16 holdings across seven campuses.
+Then open <http://127.0.0.1:8000>.
 
-## Running the proof of concept
+`.env.example` points at a database named `asset`. If it does not exist yet, `migrate`
+asks whether to create it — answer yes. The seeder then loads 16 holdings across seven
+campuses, seven colleges and nine subject areas.
 
-Requires PHP and MySQL. From the repository root:
+### Pages
+
+| Page | Open to |
+|---|---|
+| Home, Search, Record, `sitemap.xml` | anyone, no account needed |
+| Login, Register, My Profile | — |
+| Submit a Paper, Publications | any signed-in user |
+| Dashboard, Archive Composition | research teachers and administrators |
+| Backup & Restoration, System Logs | administrators |
+
+### Demo accounts
+
+Password is `password` for all three. The same accounts exist in both applications.
+
+| Email | Role |
+|---|---|
+| `admin@csu.edu.ph` | administrator |
+| `faculty@csu.edu.ph` | research teacher |
+| `student@csu.edu.ph` | student researcher |
+
+## Running the POC
+
+The PoC is plain PHP with no framework and no dependencies. From the repository root:
 
 ```bash
 php -S localhost:8080 -t poc
@@ -50,15 +74,7 @@ php -S localhost:8080 -t poc
 Open <http://localhost:8080/install.php> once to create and seed its database, then
 <http://localhost:8080/>. Re-running `install.php` resets it to a clean state.
 
-Demo accounts, password `password` for all:
-
-| Email | Role |
-|---|---|
-| `admin@csu.edu.ph` | administrator |
-| `faculty@csu.edu.ph` | research teacher |
-| `student@csu.edu.ph` | student researcher |
-
-## Checking the proof of concept
+It uses its own database, `asset_v2`, so the two applications never tread on each other.
 
 ```bash
 php poc/selfcheck.php
