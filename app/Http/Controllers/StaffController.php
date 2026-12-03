@@ -125,13 +125,21 @@ class StaffController extends Controller
             'total'      => Paper::approved()->count(),
             'dimensions' => $dimensions,
             'composed'   => collect($dimensions)->mapWithKeys(fn ($l, $c) => [$c => $compose($c)]),
-            /* Grouped by the same expression that is selected, so the query holds
-               under ONLY_FULL_GROUP_BY; ordered by an aggregate for the same reason. */
-            'quarters'   => Paper::approved()
-                ->select(DB::raw("CONCAT(YEAR(created_at), ' Q', QUARTER(created_at)) as k"), DB::raw('COUNT(*) as n'))
-                ->groupBy(DB::raw("CONCAT(YEAR(created_at), ' Q', QUARTER(created_at))"))
-                ->orderBy(DB::raw('MIN(created_at)'))->get(),
+            'quarters'   => $this->depositsByQuarter(),
         ]);
+    }
+
+    private function depositsByQuarter()
+    {
+        $quarter = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y', created_at) || ' Q' || ((CAST(strftime('%m', created_at) AS INTEGER) + 2) / 3)"
+            : "CONCAT(YEAR(created_at), ' Q', QUARTER(created_at))";
+
+        return Paper::approved()
+            ->select(DB::raw($quarter . ' as k'), DB::raw('COUNT(*) as n'))
+            ->groupBy(DB::raw($quarter))
+            ->orderBy(DB::raw('MIN(created_at)'))
+            ->get();
     }
 
     /** The audit trail, retained from v1 and extended. */

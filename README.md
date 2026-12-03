@@ -26,9 +26,7 @@ figures, not the original codebase.
 
 ## Running the Laravel application
 
-Requires PHP 8.2+, Composer, and MySQL (XAMPP's MariaDB is what this was built against).
-Start MySQL before the first command; Apache is not needed.
-
+Requires **PHP 8.2+ and Composer.**
 ```bash
 composer install
 cp .env.example .env
@@ -39,9 +37,19 @@ php artisan serve
 
 Then open <http://127.0.0.1:8000>.
 
-`.env.example` points at a database named `asset`. If it does not exist yet, `migrate`
-asks whether to create it — answer yes. The seeder then loads 16 holdings across seven
-campuses, seven colleges and nine subject areas.
+It runs on SQLite by default, so `migrate` creates the database as a file inside the
+project and the seeder loads 16 holdings across seven campuses, seven colleges and nine
+subject areas. There is nothing to install or start first.
+
+### Running it on MySQL instead
+
+The deployed system uses MySQL, and the application runs on either. To switch, uncomment
+the five `DB_` lines in `.env` and set `DB_CONNECTION=mysql`. Start MySQL first; if the
+database does not exist, `migrate` offers to create it — answer yes.
+
+Everything behaves identically on both. Where the two differ in SQL — the fulltext index,
+the quarterly grouping in the composition report, and the way the backup reads a table's
+definition — the code handles each driver explicitly.
 
 ### Pages
 

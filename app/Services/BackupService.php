@@ -46,13 +46,17 @@ class BackupService
         $file = $this->directory() . DIRECTORY_SEPARATOR . $name;
         $pdo  = DB::connection()->getPdo();
 
+        $sqlite = DB::connection()->getDriverName() === 'sqlite';
+
         $handle = fopen($file, 'w');
         fwrite($handle, '-- ASSET backup taken ' . now()->toIso8601String() . "\n");
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n");
+        /* Constraints are suspended for the replay, since tables are dropped and
+           recreated in an order that does not respect them. */
+        fwrite($handle, $sqlite ? "PRAGMA foreign_keys = OFF;\n" : "SET FOREIGN_KEY_CHECKS=0;\n");
 
         $rows = 0;
         foreach (self::TABLES as $table) {
-            $create = DB::selectOne("SHOW CREATE TABLE `{$table}`")->{'Create Table'};
+            $create = $this->createStatement($table, $sqlite);
             fwrite($handle, "DROP TABLE IF EXISTS `{$table}`;\n");
             fwrite($handle, preg_replace('/\s+/', ' ', $create) . ";\n");
 
@@ -66,7 +70,7 @@ class BackupService
                 $rows++;
             }
         }
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+        fwrite($handle, $sqlite ? "PRAGMA foreign_keys = ON;\n" : "SET FOREIGN_KEY_CHECKS=1;\n");
         fclose($handle);
 
         return Backup::create([
@@ -76,6 +80,18 @@ class BackupService
             'sha256'        => hash_file('sha256', $file),
             'status'        => 'unverified',
         ]);
+    }
+
+    private function createStatement(string $table, bool $sqlite): string
+    {
+        if ($sqlite) {
+            $row = DB::selectOne(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [$table]
+            );
+            return $row->sql;
+        }
+
+        return DB::selectOne("SHOW CREATE TABLE `{$table}`")->{'Create Table'};
     }
 
     /**
