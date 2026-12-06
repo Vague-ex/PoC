@@ -90,37 +90,4 @@ class Paper extends Model
         return $this->access_level === 'withheld';
     }
 
-    /* ── duplicate detection (Objective 4) ───────────────────────────── */
-
-    /**
-     * Compares a normalised title against every existing holding and returns
-     * matches at or above the threshold, closest first. A flagged submission is
-     * reported to the depositor rather than rejected outright.
-     *
-     * ponytail: string similarity over titles, O(n) per deposit. Fine at the
-     * scale this archive operates at; revisit if holdings reach five figures.
-     */
-    public static function findDuplicates(string $title, ?int $exceptId = null, int $threshold = 70): array
-    {
-        $normalise = fn (string $s) => preg_replace('/[^a-z0-9 ]/', '', strtolower(trim($s)));
-        $needle = $normalise($title);
-        if ($needle === '') {
-            return [];
-        }
-
-        $hits = [];
-        static::query()
-            ->when($exceptId, fn (Builder $q) => $q->whereKeyNot($exceptId))
-            ->select('id', 'title', 'year_published', 'campus')
-            ->each(function (Paper $paper) use ($needle, $normalise, $threshold, &$hits) {
-                similar_text($needle, $normalise($paper->title), $percent);
-                if ($percent >= $threshold) {
-                    $paper->similarity = round($percent, 1);
-                    $hits[] = $paper;
-                }
-            });
-
-        usort($hits, fn ($a, $b) => $b->similarity <=> $a->similarity);
-        return $hits;
-    }
 }

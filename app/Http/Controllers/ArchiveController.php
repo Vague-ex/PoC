@@ -92,11 +92,43 @@ class ArchiveController extends Controller
         ];
 
         return view('record', [
-            'title' => $paper->title,
-            'paper' => $paper,
-            'dc'    => $dc,
-            'url'   => $url,
+            'title'  => $paper->title,
+            'paper'  => $paper,
+            'dc'     => $dc,
+            'url'    => $url,
+            'jsonLd' => $this->jsonLd($paper, $url),
         ]);
+    }
+
+    /**
+     * The schema.org description a harvester reads.
+     *
+     * Built here rather than in the template for two reasons. Blade treats
+     * "@context" as one of its own directives and rewrites it, which corrupts the
+     * document; and a title containing "</script>" would otherwise close this block
+     * early and run whatever followed it. JSON_HEX_TAG encodes < and > so no
+     * deposited text can break out of the element.
+     */
+    private function jsonLd(Paper $paper, string $url): string
+    {
+        return json_encode([
+            '@context'      => 'https://schema.org',
+            '@type'         => 'Thesis',
+            'name'          => $paper->title,
+            'author'        => $paper->authors,
+            'datePublished' => (string) $paper->year_published,
+            'abstract'      => $paper->abstract,
+            'inLanguage'    => 'en',
+            'url'           => $url,
+            'publisher'     => [
+                '@type' => 'CollegeOrUniversity',
+                'name'  => 'Cagayan State University - ' . $paper->campus . ' Campus',
+            ],
+            /* The description is free; the document is not. Saying otherwise sends a
+               harvester's users into a sign-in wall, which indexing services penalise. */
+            'isAccessibleForFree' => false,
+        ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_HEX_TAG | JSON_HEX_AMP
+         | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
 
     /** Release of a full document, gated and logged. */

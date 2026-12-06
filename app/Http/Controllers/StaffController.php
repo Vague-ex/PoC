@@ -49,22 +49,11 @@ class StaffController extends Controller
             ? Paper::orderByRaw("status = 'approved'")->latest('created_at')->get()
             : Paper::where('submitted_by', $user->id)->orderBy('status')->latest('created_at')->get();
 
-        /* Re-checked now, not at deposit, so a duplicate that entered before the
-           check existed is still caught at the point of approval. */
-        $duplicates = [];
-        foreach ($papers->where('status', 'pending') as $paper) {
-            $hits = Paper::findDuplicates($paper->title, $paper->id);
-            if ($hits) {
-                $duplicates[$paper->id] = $hits[0];
-            }
-        }
-
         return view('papers.publications', [
-            'title'      => $user->isStaff() ? 'All Publications' : 'My Deposits',
-            'wide'       => true,
-            'papers'     => $papers,
-            'duplicates' => $duplicates,
-            'ownOnly'    => ! $user->isStaff(),
+            'title'   => $user->isStaff() ? 'All Publications' : 'My Deposits',
+            'wide'    => true,
+            'papers'  => $papers,
+            'ownOnly' => ! $user->isStaff(),
         ]);
     }
 

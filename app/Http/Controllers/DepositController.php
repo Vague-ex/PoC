@@ -9,9 +9,9 @@ use Illuminate\Validation\ValidationException;
 use Database\Seeders\AssetDemoSeeder as Ref;
 
 /**
- * Objective 2 - record origin tracking and duplicate detection. Origin is
- * prefilled from the depositor's account so the fields are populated as a matter
- * of course; duplicates are reported before the record is accepted.
+ * Objective 2 - record origin tracking. Campus and college are prefilled from the
+ * depositor's account, so origin is populated as a matter of course rather than by
+ * discipline, and the composition report has something to group by.
  */
 class DepositController extends Controller
 {
@@ -42,14 +42,6 @@ class DepositController extends Controller
             /* Only the bytes decide: a file claiming to be a PDF is not enough. */
             'document'       => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:20480'],
         ]);
-
-        $duplicates = Paper::findDuplicates($data['title']);
-
-        if ($duplicates && ! $request->boolean('confirm_distinct')) {
-            return back()->withInput()
-                ->with('duplicates', $duplicates)
-                ->withErrors(['title' => 'A similar title already exists in the archive. Review the matches below.']);
-        }
 
         $path = 'sample.pdf';
         if ($request->hasFile('document')) {

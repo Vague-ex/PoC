@@ -8,19 +8,7 @@
 <meta name="citation_title" content="{{ $paper->title }}">
 <meta name="citation_author" content="{{ $paper->authors }}">
 <meta name="citation_publication_date" content="{{ $paper->year_published }}">
-<script type="application/ld+json">
-{!! json_encode([
-  '@context' => 'https://schema.org', '@type' => 'Thesis',
-  'name' => $paper->title, 'author' => $paper->authors,
-  'datePublished' => (string) $paper->year_published, 'abstract' => $paper->abstract,
-  'inLanguage' => 'en', 'url' => $url,
-  'publisher' => ['@type' => 'CollegeOrUniversity',
-                  'name' => 'Cagayan State University - ' . $paper->campus . ' Campus'],
-  /* The description is free; the document is not. Claiming otherwise sends a
-     harvester's users to a sign-in wall, which indexing services penalise. */
-  'isAccessibleForFree' => false,
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
-</script>
+<script type="application/ld+json">{!! $jsonLd !!}</script>
 @endpush
 
 @section('content')

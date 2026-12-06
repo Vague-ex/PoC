@@ -6,7 +6,7 @@ An enhancement of **ASSET**, the research archiving system built for Cagayan Sta
 University – Aparri Campus by Tindoc et al. (2023). Version 1 stored undergraduate
 theses for one campus behind a login. This project adds five functions it did not have:
 scheduled backup with verified restoration, search filtering, record origin tracking,
-duplicate detection, and public record descriptions that external search services can find.
+and public record descriptions that external search services can find.
 
 ## Layout
 
@@ -87,10 +87,6 @@ It uses its own database, `asset_v2`, so the two applications never tread on eac
 ```bash
 php poc/selfcheck.php
 ```
-
-20 assertions covering duplicate detection, the tiered-access rule, deposited-file
-validation, and the backup → verify → restore cycle. It runs against the live database
-and leaves it as it found it.
 
 ## Not in this repository
 

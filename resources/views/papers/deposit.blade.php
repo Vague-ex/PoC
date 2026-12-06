@@ -5,25 +5,6 @@
   <h2>Submit a Paper</h2>
   <div class="body">
 
-    @if (session('duplicates'))
-      <div class="card" style="border-color:#f0dcae">
-        <h3 style="color:#8a5f16">Duplicate Detection &ndash; {{ count(session('duplicates')) }}
-          possible match{{ count(session('duplicates')) === 1 ? '' : 'es' }}</h3>
-        <table>
-          <tr><th>Existing holding</th><th style="width:90px">Year</th>
-              <th style="width:130px">Campus</th><th style="width:110px">Similarity</th></tr>
-          @foreach (session('duplicates') as $d)
-            <tr>
-              <td><a href="{{ route('record', $d->id) }}" target="_blank">{{ $d->title }}</a></td>
-              <td>{{ $d->year_published }}</td>
-              <td>{{ $d->campus }}</td>
-              <td><strong>{{ $d->similarity }}%</strong></td>
-            </tr>
-          @endforeach
-        </table>
-      </div>
-    @endif
-
     <form method="post" action="{{ route('deposit') }}" enctype="multipart/form-data">@csrf
       <div class="grid cols-2">
         <div>
@@ -89,13 +70,6 @@
         <input type="checkbox" name="consent" value="1" required style="width:auto">
         The author consents to deposit under the institutional licence (RA 10173).
       </label>
-
-      @if (session('duplicates'))
-        <label class="small" style="font-weight:400;display:block;margin-bottom:12px;color:#8a5f16">
-          <input type="checkbox" name="confirm_distinct" value="1" style="width:auto">
-          I have reviewed the matches above and confirm this is a distinct study.
-        </label>
-      @endif
 
       <button class="btn">Deposit record</button>
       <a class="btn btn-outline" href="{{ route('publications') }}">Cancel</a>

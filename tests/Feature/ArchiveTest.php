@@ -94,43 +94,50 @@ class ArchiveTest extends TestCase
         $this->assertSame(0, Paper::approved()->filtered(['year' => 1999])->count());
     }
 
-    /* ── duplicate detection (Objective 2) ───────────────────────────── */
+    /* ── deposit (Objective 2) ───────────────────────────────────────── */
 
-    public function test_duplicate_detection_flags_near_matches_but_not_unrelated_work(): void
+    private function depositPayload(string $title): array
     {
-        $existing = Paper::firstOrFail();
-
-        $hits = Paper::findDuplicates($existing->title);
-        $this->assertNotEmpty($hits);
-        $this->assertSame(100.0, (float) $hits[0]->similarity);
-
-        /* Punctuation and case must not defeat it. */
-        $this->assertNotEmpty(Paper::findDuplicates(strtoupper($existing->title) . '!!'));
-
-        $this->assertEmpty(Paper::findDuplicates('Zygomorphic Lattice Dynamics in Cold Plasma'));
-    }
-
-    public function test_a_duplicate_deposit_is_held_until_confirmed(): void
-    {
-        $existing = Paper::firstOrFail();
-        $before   = Paper::count();
-
-        $payload = [
-            'title' => $existing->title, 'authors' => 'Someone Else', 'adviser' => 'An Adviser',
-            'abstract' => 'A study that happens to share a title.', 'year_published' => 2025,
+        return [
+            'title' => $title, 'authors' => 'A Student', 'adviser' => 'An Adviser',
+            'abstract' => 'A study deposited by the test suite.', 'year_published' => 2025,
             'category' => 'Technological', 'campus' => 'Aparri',
             'college' => 'College of Arts and Sciences', 'subject_area' => 'Information Systems',
             'access_level' => 'restricted', 'consent' => '1',
         ];
+    }
 
-        $this->actingAs($this->user('admin'))->post('/deposit', $payload)
-            ->assertSessionHasErrors('title');
-        $this->assertSame($before, Paper::count(), 'a flagged deposit must not be saved');
+    public function test_a_deposit_records_its_origin_and_waits_for_approval(): void
+    {
+        $before = Paper::count();
+
+        $this->actingAs($this->user('student'))
+            ->post('/deposit', $this->depositPayload('Seagrass Cover in the Cagayan Estuary'))
+            ->assertRedirect(route('publications'));
+
+        $paper = Paper::where('title', 'Seagrass Cover in the Cagayan Estuary')->firstOrFail();
+
+        $this->assertSame($before + 1, Paper::count());
+        /* A student cannot publish straight to the archive, whatever they post. */
+        $this->assertSame('pending', $paper->status);
+        $this->assertSame('Aparri', $paper->campus);
+        $this->assertSame($this->user('student')->id, $paper->submitted_by);
+    }
+
+    public function test_a_deposit_missing_required_fields_or_consent_is_refused(): void
+    {
+        $before = Paper::count();
 
         $this->actingAs($this->user('admin'))
-            ->post('/deposit', $payload + ['confirm_distinct' => '1'])
-            ->assertRedirect(route('publications'));
-        $this->assertSame($before + 1, Paper::count(), 'confirming should let it through');
+            ->post('/deposit', ['title' => '', 'authors' => '', 'adviser' => '', 'abstract' => ''])
+            ->assertSessionHasErrors(['title', 'authors', 'adviser', 'abstract']);
+
+        $noConsent = $this->depositPayload('Rainfall Patterns Over Northern Cagayan');
+        unset($noConsent['consent']);
+        $this->actingAs($this->user('admin'))->post('/deposit', $noConsent)
+            ->assertSessionHasErrors('consent');
+
+        $this->assertSame($before, Paper::count(), 'nothing invalid may reach the archive');
     }
 
     /* ── role boundary (Objective 2) ─────────────────────────────────── */

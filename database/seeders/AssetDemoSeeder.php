@@ -14,9 +14,8 @@ use Illuminate\Support\Facades\DB;
  *
  * The seed is composed so every function has something to act on: holdings span
  * seven campuses, seven colleges, nine subject areas and five years, and carry
- * both access levels. One pending submission is a near-duplicate of an approved
- * holding from a different campus, so duplicate detection can be observed
- * working on data the evaluator did not enter.
+ * both access levels. Two submissions are left pending so the approval queue has
+ * something to act on.
  */
 class AssetDemoSeeder extends Seeder
 {
@@ -82,7 +81,7 @@ class AssetDemoSeeder extends Seeder
             ['Guest Satisfaction in Budget Accommodations in Cagayan', 'Lovely Grace M. Tuddao', 'Shiela Mae R. Agustin', 'Julieta Babas, EdD', 'tourism, hospitality, satisfaction', 2022, 'Social', 'Gonzaga', 5, 6, 'restricted', 'approved'],
             ['Nutrient Content of Locally Produced Rice Bran', 'Hazel Ann V. Baquiran', '', 'Leo P. Paliuanan', 'nutrition, rice bran, analysis', 2020, 'Experimental', 'Lasam', 4, 5, 'restricted', 'approved'],
             ['Mobile Based Attendance System Using QR Codes', 'Jhon Patrick C. Baggay', 'Kyle Vincent A. Lasam', 'Billy Javier, PhD', 'qr code, attendance, mobile', 2024, 'Technological', 'Aparri', 0, 0, 'restricted', 'pending'],
-            /* Near-duplicate of the first row, left pending so the approval queue shows detection working. */
+            /* A second campus's submission, left pending for the approval queue. */
             ['Grocery Ordering and Delivery System', 'Mark A. Dela Cruz', '', 'Jhunrey C. Ordiuxo', 'ecommerce, delivery', 2023, 'Technological', 'Carig', 1, 1, 'restricted', 'pending'],
         ];
 
