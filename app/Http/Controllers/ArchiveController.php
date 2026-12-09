@@ -70,8 +70,13 @@ class ArchiveController extends Controller
      */
     public function record(Paper $paper)
     {
-        abort_unless($paper->status === 'approved', 404);
-        $paper->increment('views');
+        abort_unless($paper->visibleTo(auth()->user()), 404);
+
+        /* Only public reads are usage. A preview from the approval queue is staff
+           work, and counting it would inflate the most-viewed report. */
+        if ($paper->status === 'approved') {
+            $paper->increment('views');
+        }
 
         $url = route('record', $paper);
         $dc = [
@@ -134,7 +139,7 @@ class ArchiveController extends Controller
     /** Release of a full document, gated and logged. */
     public function download(Paper $paper)
     {
-        abort_unless($paper->status === 'approved', 404);
+        abort_unless($paper->visibleTo(auth()->user()), 404);
 
         if (! $paper->releasableTo(auth()->user())) {
             if (! auth()->check()) {
@@ -143,7 +148,11 @@ class ArchiveController extends Controller
             abort(403, 'The full document of this holding is withheld.');
         }
 
-        $path = storage_path('app/private/' . basename($paper->file_path ?: 'sample.pdf'));
+        /* Resolve through the same disk the deposit was written to. Composing the
+           path by hand read correctly and silently omitted the deposits/ folder the
+           disk adds, so every uploaded document 404'd while the seeded placeholder,
+           which happens to sit one level up, kept working. */
+        $path = Storage::disk('deposits')->path(basename($paper->file_path ?: 'sample.pdf'));
         abort_unless(is_file($path), 404, 'The deposited file is missing.');
 
         $paper->increment('downloads');

@@ -1,5 +1,8 @@
 *.docx
 *.pdf
+# ...except the seeder placeholder: the download demo needs one real PDF
+# on a fresh clone, and storage/ is ignored.
+!/database/seeders/stubs/*.pdf
 ~$*
 /docs-output/
 

@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Paper;
 use App\Models\User;
 use Database\Seeders\AssetDemoSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -163,5 +165,56 @@ class ArchiveTest extends TestCase
         $this->post('/logout');
         $this->post('/login', ['email' => 'admin@csu.edu.ph', 'password' => 'password'])
             ->assertRedirect(route('dashboard'));
+    }
+    /* ── the approval queue (regressions) ────────────────────────────── */
+
+    public function test_a_research_teacher_can_preview_a_paper_awaiting_approval(): void
+    {
+        $pending = Paper::pending()->firstOrFail();
+
+        /* The queue asks a research teacher to approve this paper, so the record
+           it links to has to open for them. */
+        $this->actingAs($this->user('faculty'))->get(route('record', $pending))
+            ->assertOk()->assertSee($pending->title);
+
+        /* A depositor may follow their own submission; nobody else may read it
+           before it is approved. */
+        $this->actingAs($this->user('student'))->get(route('record', $pending))->assertNotFound();
+        $this->get(route('record', $pending))->assertNotFound();
+    }
+
+    public function test_previewing_the_queue_does_not_count_as_a_public_view(): void
+    {
+        $pending = Paper::pending()->firstOrFail();
+        $before  = $pending->views;
+
+        $this->actingAs($this->user('faculty'))->get(route('record', $pending))->assertOk();
+
+        $this->assertSame($before, $pending->fresh()->views);
+    }
+
+    public function test_a_deposited_document_can_be_downloaded(): void
+    {
+        Storage::fake('deposits');
+
+        $this->actingAs($this->user('faculty'))->post('/deposit', [
+            ...$this->depositPayload('Shoreline Change Along the Cagayan Coast'),
+            'document' => new UploadedFile(
+                database_path('seeders/stubs/sample.pdf'), 'thesis.pdf', 'application/pdf', null, true
+            ),
+        ])->assertRedirect(route('publications'));
+
+        $paper = Paper::where('title', 'Shoreline Change Along the Cagayan Coast')->firstOrFail();
+        $paper->update(['status' => 'approved']);
+
+        /* The deposit lands under the disk's own folder, not beside it. */
+        $this->assertNotSame('sample.pdf', $paper->file_path);
+        Storage::disk('deposits')->assertExists($paper->file_path);
+
+        /* The deposit is written to the deposits disk, which adds a folder of its
+           own. Reading it back from a hand-built path lost that folder and 404'd. */
+        $this->actingAs($this->user('faculty'))->get(route('download', $paper))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 }

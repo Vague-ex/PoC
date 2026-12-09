@@ -8,6 +8,7 @@ use App\Models\SearchTerm;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Demonstration data, ported from the proof of concept's install.php.
@@ -84,6 +85,11 @@ class AssetDemoSeeder extends Seeder
             /* A second campus's submission, left pending for the approval queue. */
             ['Grocery Ordering and Delivery System', 'Mark A. Dela Cruz', '', 'Jhunrey C. Ordiuxo', 'ecommerce, delivery', 2023, 'Technological', 'Carig', 1, 1, 'restricted', 'pending'],
         ];
+
+        /* Every seeded holding points at one placeholder document. storage/ is
+           ignored by git, so without this the download link 404s on a fresh clone
+           and the fault looks like the download code again. */
+        Storage::disk('deposits')->put('sample.pdf', file_get_contents(__DIR__ . '/stubs/sample.pdf'));
 
         foreach ($seed as $i => $s) {
             Paper::create([

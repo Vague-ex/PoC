@@ -24,6 +24,7 @@
         <td><span class="tag tag-{{ $paper->access_level }}">{{ $paper->access_level }}</span></td>
         <td><span class="tag tag-{{ $paper->status }}">{{ $paper->status === 'approved' ? 'approved' : 'for approval' }}</span></td>
         <td>
+          <a class="btn btn-sm" href="{{ route('record', $paper) }}">Preview</a>
           @if ($paper->status === 'pending' && auth()->user()->isStaff())
             <form method="post" action="{{ route('papers.approve', $paper) }}" style="display:inline">@csrf
               <button class="btn btn-sm">Approve</button>

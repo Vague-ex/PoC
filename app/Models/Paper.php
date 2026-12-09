@@ -90,4 +90,21 @@ class Paper extends Model
         return $this->access_level === 'withheld';
     }
 
+    /**
+     * Who may read the description. Approval makes it public; before that it is
+     * visible to the people who act on it - the research teachers who clear the
+     * queue, and the depositor waiting on them.
+     *
+     * The approval queue lists pending holdings and links each title to its
+     * record, so gating the record on approval alone pointed every row in that
+     * queue at a 404: a research teacher was asked to approve a paper the system
+     * would not let them open.
+     */
+    public function visibleTo(?User $user): bool
+    {
+        return $this->status === 'approved'
+            || ($user?->isStaff() ?? false)
+            || ($user !== null && $this->submitted_by === $user->id);
+    }
+
 }
