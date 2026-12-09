@@ -59,10 +59,29 @@ class StaffController extends Controller
 
     public function approve(Paper $paper)
     {
-        $paper->update(['status' => 'approved']);
+        /* Approving clears any earlier reason, so a published holding never
+           carries the remarks of a rejection it has since answered. */
+        $paper->update(['status' => 'approved', 'remarks' => '']);
         ActivityLog::record('approved a research paper');
 
         return back()->with('success', 'Holding approved and published to the archive.');
+    }
+
+    /**
+     * Declining a submission without destroying it. Remove deletes the record and
+     * tells the depositor nothing; this returns the work with a reason and leaves
+     * it open to approval once the reason is answered.
+     */
+    public function reject(Request $request, Paper $paper)
+    {
+        $data = $request->validate([
+            'remarks' => ['required', 'string', 'max:300'],
+        ]);
+
+        $paper->update(['status' => 'rejected', 'remarks' => $data['remarks']]);
+        ActivityLog::record('returned a research paper to its depositor');
+
+        return back()->with('warn', 'Holding returned to the depositor with your remarks.');
     }
 
     public function destroy(Paper $paper)

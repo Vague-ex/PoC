@@ -142,3 +142,4 @@ tbody tr:hover { background: #fafbfc; }
   .hero { padding: 40px 0 28px; }
   .logo-lg { font-size: 40px; }
 }
+.tag-rejected { background: #fbe6e5; color: #a32a24; }

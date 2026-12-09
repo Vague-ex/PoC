@@ -55,6 +55,7 @@ Route::middleware(['auth', EnsureRole::class . ':admin,faculty'])->group(functio
     Route::get('/dashboard', [StaffController::class, 'dashboard'])->name('dashboard');
     Route::get('/reports', [StaffController::class, 'reports'])->name('reports');
     Route::post('/publications/{paper}/approve', [StaffController::class, 'approve'])->name('papers.approve');
+    Route::post('/publications/{paper}/reject', [StaffController::class, 'reject'])->name('papers.reject');
 });
 
 /*

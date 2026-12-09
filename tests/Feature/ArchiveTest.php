@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Paper;
+use App\Models\SearchTerm;
 use App\Models\User;
 use Database\Seeders\AssetDemoSeeder;
 use Illuminate\Http\UploadedFile;
@@ -216,5 +217,67 @@ class ArchiveTest extends TestCase
         $this->actingAs($this->user('faculty'))->get(route('download', $paper))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+    }
+    /* ── returning a submission ──────────────────────────────────────── */
+
+    public function test_a_research_teacher_can_return_a_submission_instead_of_deleting_it(): void
+    {
+        $pending = Paper::pending()->firstOrFail();
+
+        $this->actingAs($this->user('faculty'))
+            ->post(route('papers.reject', $pending), ['remarks' => 'Abstract is missing its findings.'])
+            ->assertRedirect();
+
+        $pending->refresh();
+        $this->assertSame('rejected', $pending->status);
+        $this->assertSame('Abstract is missing its findings.', $pending->remarks);
+
+        /* The work survives and the depositor can still read it and the reason. */
+        $this->assertDatabaseHas('papers', ['id' => $pending->id]);
+        $this->actingAs($this->user('student'))->get('/publications')->assertOk();
+
+        /* Returning is not publishing: the archive must not list it. */
+        $this->get(route('record', $pending))->assertNotFound();
+        $this->assertFalse(Paper::approved()->whereKey($pending->id)->exists());
+    }
+
+    public function test_a_returned_submission_can_still_be_approved_later(): void
+    {
+        $paper = Paper::pending()->firstOrFail();
+
+        $this->actingAs($this->user('faculty'))
+            ->post(route('papers.reject', $paper), ['remarks' => 'Adviser not named.']);
+        $this->actingAs($this->user('faculty'))->post(route('papers.approve', $paper));
+
+        $paper->refresh();
+        $this->assertSame('approved', $paper->status);
+        /* The answered reason must not follow it into the archive. */
+        $this->assertSame('', $paper->remarks);
+    }
+
+    public function test_returning_requires_a_reason_and_students_may_not_do_it(): void
+    {
+        $paper = Paper::pending()->firstOrFail();
+
+        $this->actingAs($this->user('faculty'))
+            ->post(route('papers.reject', $paper), ['remarks' => ''])
+            ->assertSessionHasErrors('remarks');
+
+        $this->actingAs($this->user('student'))
+            ->post(route('papers.reject', $paper), ['remarks' => 'no'])
+            ->assertForbidden();
+
+        $this->assertSame('pending', $paper->fresh()->status);
+    }
+
+    public function test_an_overlong_search_is_recorded_rather_than_failing(): void
+    {
+        /* The column holds 160 characters under a strict connection, so an
+           unbounded term would abort the search itself. */
+        $term = str_repeat('a', 400);
+
+        $this->get('/search?q=' . $term)->assertOk();
+
+        $this->assertSame(160, strlen(SearchTerm::latest('id')->firstOrFail()->term));
     }
 }

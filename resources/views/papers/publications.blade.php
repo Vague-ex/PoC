@@ -10,8 +10,8 @@
   </div>
   <table>
     <tr>
-      <th>Title</th><th style="width:210px">Origin</th><th style="width:110px">Access</th>
-      <th style="width:120px">Remarks</th><th style="width:170px">Action</th>
+      <th>Title</th><th style="width:190px">Origin</th><th style="width:100px">Access</th>
+      <th style="width:190px">Remarks</th><th style="width:230px">Action</th>
     </tr>
     @foreach ($papers as $paper)
       <tr>
@@ -22,13 +22,30 @@
         </td>
         <td class="small">{{ $paper->campus }} Campus<br><span class="muted">{{ $paper->subject_area }}</span></td>
         <td><span class="tag tag-{{ $paper->access_level }}">{{ $paper->access_level }}</span></td>
-        <td><span class="tag tag-{{ $paper->status }}">{{ $paper->status === 'approved' ? 'approved' : 'for approval' }}</span></td>
+        <td>
+          <span class="tag tag-{{ $paper->status }}">{{ [
+            'approved' => 'approved', 'rejected' => 'returned',
+          ][$paper->status] ?? 'for approval' }}</span>
+          @if ($paper->isRejected() && $paper->remarks !== '')
+            <div class="small muted" style="margin-top:5px">{{ $paper->remarks }}</div>
+          @endif
+        </td>
         <td>
           <a class="btn btn-sm" href="{{ route('record', $paper) }}">Preview</a>
-          @if ($paper->status === 'pending' && auth()->user()->isStaff())
-            <form method="post" action="{{ route('papers.approve', $paper) }}" style="display:inline">@csrf
-              <button class="btn btn-sm">Approve</button>
-            </form>
+          @if (auth()->user()->isStaff())
+            {{-- A returned holding can still be approved once its remarks are answered. --}}
+            @if ($paper->status !== 'approved')
+              <form method="post" action="{{ route('papers.approve', $paper) }}" style="display:inline">@csrf
+                <button class="btn btn-sm">Approve</button>
+              </form>
+            @endif
+            @if (! $paper->isRejected())
+              <form method="post" action="{{ route('papers.reject', $paper) }}" style="display:inline">@csrf
+                <input name="remarks" maxlength="300" required placeholder="Reason for returning"
+                       class="small" style="width:140px;margin-top:5px">
+                <button class="btn btn-sm">Return</button>
+              </form>
+            @endif
           @endif
           @if (auth()->user()->isAdmin())
             <form method="post" action="{{ route('papers.destroy', $paper) }}" style="display:inline"

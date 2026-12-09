@@ -15,7 +15,7 @@ class Paper extends Model
         'title', 'authors', 'co_authors', 'adviser', 'keywords', 'year_published',
         'agency', 'category', 'abstract', 'file_path',
         'campus', 'college', 'subject_area', 'access_level',
-        'status', 'submitted_by',
+        'status', 'remarks', 'submitted_by',
     ];
 
     protected function casts(): array
@@ -43,6 +43,11 @@ class Paper extends Model
     public function scopePending(Builder $q): Builder
     {
         return $q->where('status', 'pending');
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === 'rejected';
     }
 
     /**

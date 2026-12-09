@@ -34,7 +34,10 @@ class ArchiveController extends Controller
         $filters = $request->only(['q', 'year', 'adviser', 'college', 'subject_area', 'campus', 'category']);
 
         if (filled($filters['q'] ?? null)) {
-            SearchTerm::create(['term' => $filters['q']]);
+            /* The column holds 160 characters and the connection runs in strict
+               mode, so a longer query would abort the search instead of being
+               recorded. Truncating keeps the search working and the tally honest. */
+            SearchTerm::create(['term' => \Str::limit($filters['q'], 160, '')]);
         }
 
         $started = microtime(true);
