@@ -69,7 +69,7 @@
 </div>
 
 <div class="card">
-  <h2>Search Engine Tags</h2>
+  <h2>Tags</h2>
   <div class="body">
     <p class="small muted" style="margin-top:0">
       These tags sit in the hidden part of the page on every approved record. They are how a
