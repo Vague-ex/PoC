@@ -232,6 +232,10 @@ class ArchiveTest extends TestCase
         $this->assertSame('rejected', $pending->status);
         $this->assertSame('Abstract is missing its findings.', $pending->remarks);
 
+        /* The queue renders for staff, dialog and all. */
+        $this->actingAs($this->user('faculty'))->get('/publications')
+            ->assertOk()->assertSee('Return')->assertSee('<dialog', false);
+
         /* The work survives and the depositor can still read it and the reason. */
         $this->assertDatabaseHas('papers', ['id' => $pending->id]);
         $this->actingAs($this->user('student'))->get('/publications')->assertOk();

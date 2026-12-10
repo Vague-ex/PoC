@@ -11,7 +11,7 @@
   <table>
     <tr>
       <th>Title</th><th style="width:190px">Origin</th><th style="width:100px">Access</th>
-      <th style="width:190px">Remarks</th><th style="width:230px">Action</th>
+      <th style="width:190px">Remarks</th><th style="width:200px">Action</th>
     </tr>
     @foreach ($papers as $paper)
       <tr>
@@ -31,27 +31,47 @@
           @endif
         </td>
         <td>
+          {{-- One flex row with a gap, rather than inline forms relying on the
+               whitespace between tags to keep the buttons apart. --}}
+          <div class="row-actions">
           <a class="btn btn-sm" href="{{ route('record', $paper) }}">Preview</a>
           @if (auth()->user()->isStaff())
             {{-- A returned holding can still be approved once its remarks are answered. --}}
             @if ($paper->status !== 'approved')
-              <form method="post" action="{{ route('papers.approve', $paper) }}" style="display:inline">@csrf
+              <form method="post" action="{{ route('papers.approve', $paper) }}">@csrf
                 <button class="btn btn-sm">Approve</button>
               </form>
             @endif
             @if (! $paper->isRejected())
-              <form method="post" action="{{ route('papers.reject', $paper) }}" style="display:inline">@csrf
-                <input name="remarks" maxlength="300" required placeholder="Reason for returning"
-                       class="small" style="width:140px;margin-top:5px">
-                <button class="btn btn-sm">Return</button>
-              </form>
+              <button class="btn btn-sm" onclick="document.getElementById('return-{{ $paper->id }}').showModal()">Return</button>
             @endif
           @endif
           @if (auth()->user()->isAdmin())
-            <form method="post" action="{{ route('papers.destroy', $paper) }}" style="display:inline"
+            <form method="post" action="{{ route('papers.destroy', $paper) }}"
                   onsubmit="return confirm('Remove this holding permanently?')">@csrf @method('DELETE')
               <button class="btn btn-sm btn-danger">Remove</button>
             </form>
+          @endif
+          </div>
+
+          @if (auth()->user()->isStaff() && ! $paper->isRejected())
+            {{-- A plain <dialog>: the browser handles the backdrop, focus trap and
+                 Escape, so this needs no script beyond opening and closing it. --}}
+            <dialog id="return-{{ $paper->id }}" class="modal">
+                <form method="post" action="{{ route('papers.reject', $paper) }}">@csrf
+                  <h3>Return this submission</h3>
+                  <p class="small muted" style="margin:0 0 10px">{{ $paper->title }}</p>
+                  <label class="small" for="remarks-{{ $paper->id }}">
+                    Reason for returning &mdash; the depositor reads this.
+                  </label>
+                  <textarea id="remarks-{{ $paper->id }}" name="remarks" rows="4" maxlength="300" required
+                            placeholder="e.g. The abstract does not state the findings."></textarea>
+                  <div class="modal-actions">
+                    <button type="button" class="btn btn-sm" onclick="this.closest('dialog').close()">Cancel</button>
+                    <button class="btn btn-sm btn-danger">Return to depositor</button>
+                  </div>
+                </form>
+              </dialog>
           @endif
         </td>
       </tr>
